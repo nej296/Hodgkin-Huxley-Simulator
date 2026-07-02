@@ -88,7 +88,20 @@ the product name in the file properties and the SmartScreen dialog rather than
 blank fields.
 
 ### macOS note
-Unsigned `.app` bundles hit the equivalent Gatekeeper warning. Users can
-right-click the app → **Open** the first time, or run
-`xattr -dr com.apple.quarantine HH-Simulator.app`. Removing it entirely requires
-an Apple Developer ID certificate ($99/yr) plus notarization.
+Unsigned `.app` bundles hit the equivalent Gatekeeper warning **when downloaded
+through a browser** (the browser sets a `com.apple.quarantine` flag). The website
+therefore offers a one-step Terminal install as the primary macOS path:
+
+```
+curl -fsSL https://hhsimulator.com/install-mac.sh | bash
+```
+
+`curl` does not set the quarantine flag, so the app installs to `/Applications`
+and launches with **no** Gatekeeper warning. The script also strips any
+quarantine and ad-hoc signs the bundle. The CI build ad-hoc signs it too, so the
+`.zip` fallback also runs on Apple Silicon (right-click → **Open** the first
+time for the browser-download path).
+
+Removing the warning for the browser-download path entirely — i.e. a pure
+double-click with no steps — requires an Apple Developer ID certificate ($99/yr)
+plus notarization.

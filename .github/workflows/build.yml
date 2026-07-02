@@ -81,8 +81,10 @@ jobs:
           [ -f app_icon.icns ] && ICON_FLAG="--icon app_icon.icns"
           pyinstaller --noconfirm --clean --windowed --name HH-Simulator $ICON_FLAG \
             --add-data "app_icon.ico:." --add-data "app_icon.png:." app.py
-          # Remove the quarantine-prone extended attributes, then zip the .app
-          # preserving bundle structure.
+          # Ad-hoc sign so the unsigned build still launches on Apple Silicon and
+          # after quarantine removal (see install-mac.sh / docs/BUILDING.md).
+          codesign --force --deep --sign - "dist/HH-Simulator.app" || true
+          # Zip the .app preserving bundle structure.
           ditto -c -k --sequesterRsrc --keepParent "dist/HH-Simulator.app" "HH-Simulator-macOS.zip"
 
       # ---------------------------------------------------------------- Windows
