@@ -31,6 +31,16 @@ WizardStyle=modern
 ArchitecturesInstallIn64BitMode=x64compatible
 SetupIconFile=app_icon.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
+; Embed publisher/version metadata into Setup.exe itself.
+VersionInfoVersion={#MyAppVersion}
+VersionInfoCompany={#MyAppPublisher}
+VersionInfoProductName={#MyAppName}
+VersionInfoDescription={#MyAppName} Setup
+; Code signing (optional): when a signing tool named "signtool" is registered
+; via ISCC /Ssigntool=... the compiler signs the installer and its uninstaller.
+; See docs/BUILDING.md. Left commented so unsigned local builds still work.
+; SignTool=signtool
+; SignedUninstaller=yes
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"

@@ -214,6 +214,15 @@ class HodgkinHuxleySimulatorApp:
         # Shared visible-time window (Init / Step / Full buttons).
         self._visible_time_end_ms: float | None = None
 
+        # Parameters-window scroll container refs + auto-fit control. The window
+        # is sized to its content so the whole panel is visible without
+        # scrolling; the scrollbar only appears if the screen is too short.
+        self._param_canvas: tk.Canvas | None = None
+        self._param_content: ttk.Frame | None = None
+        self._param_scrollbar: ttk.Scrollbar | None = None
+        self._suspend_fit = False
+        self._panel_bg = self.root.cget("bg")
+
         # Save-plot per-graph dimensions (inches), plus separate "All" dims.
         self._save_dimensions: dict[str, tuple[float, float]] = {
             kind: DEFAULT_SAVE_DIMS for kind in GRAPH_ORDER
@@ -454,14 +463,15 @@ class HodgkinHuxleySimulatorApp:
 
         window = tk.Toplevel(self.root)
         window.title("Parameters")
-        window.geometry("400x900")
-        window.minsize(380, 500)
+        window.minsize(360, 420)
         self._parameters_window = window
         window.protocol("WM_DELETE_WINDOW", self._on_parameters_close)
 
         controls = self._build_scrollable_controls(window)
         self._build_controls(controls)
         self._hydrate_controls_from_snapshot()
+        # Size the window to the whole panel so nothing needs scrolling.
+        self._fit_parameters_window()
 
     def _on_parameters_close(self) -> None:
         self._snapshot_controls()
@@ -495,27 +505,32 @@ class HodgkinHuxleySimulatorApp:
         return [(a.get(), b.get(), c.get()) for a, b, c in rows]
 
     def _hydrate_controls_from_snapshot(self) -> None:
-        for name, value in self._param_snapshot.items():
-            if name in self.variables:
-                self.variables[name].set(value)
+        self._suspend_fit = True
+        try:
+            for name, value in self._param_snapshot.items():
+                if name in self.variables:
+                    self.variables[name].set(value)
 
-        self._clear_row_inputs(self.extra_pulses_container, self.extra_pulse_rows)
-        self._clear_row_inputs(self.g_na_changes_container, self.g_na_change_rows)
-        self._clear_row_inputs(self.g_k_changes_container, self.g_k_change_rows)
+            self._clear_row_inputs(self.extra_pulses_container, self.extra_pulse_rows)
+            self._clear_row_inputs(self.g_na_changes_container, self.g_na_change_rows)
+            self._clear_row_inputs(self.g_k_changes_container, self.g_k_change_rows)
 
-        pulse_snap = self._pulse_snapshot or [("", "", "")]
-        for index, (start, end, amp) in enumerate(pulse_snap):
-            self.add_pulse_row(start, end, amp, removable=(index > 0))
+            pulse_snap = self._pulse_snapshot or [("", "", "")]
+            for index, (start, end, amp) in enumerate(pulse_snap):
+                self.add_pulse_row(start, end, amp, removable=(index > 0))
 
-        na_snap = self._g_na_snapshot or [("", "", "")]
-        for index, (t, e, v) in enumerate(na_snap):
-            self.add_g_na_change_row(t, e, v, removable=(index > 0))
+            na_snap = self._g_na_snapshot or [("", "", "")]
+            for index, (t, e, v) in enumerate(na_snap):
+                self.add_g_na_change_row(t, e, v, removable=(index > 0))
 
-        k_snap = self._g_k_snapshot or [("", "", "")]
-        for index, (t, e, v) in enumerate(k_snap):
-            self.add_g_k_change_row(t, e, v, removable=(index > 0))
+            k_snap = self._g_k_snapshot or [("", "", "")]
+            for index, (t, e, v) in enumerate(k_snap):
+                self.add_g_k_change_row(t, e, v, removable=(index > 0))
+        finally:
+            self._suspend_fit = False
 
         self._update_metrics()
+        self._fit_parameters_window()
 
     # -------------------------------------------------- scrollable controls
 
@@ -561,54 +576,137 @@ class HodgkinHuxleySimulatorApp:
         scrollbar.grid(row=0, column=1, sticky="ns")
         parent.columnconfigure(0, weight=1)
         parent.rowconfigure(0, weight=1)
+
+        self._param_canvas = canvas
+        self._param_content = content
+        self._param_scrollbar = scrollbar
         return content
+
+    def _fit_parameters_window(self) -> None:
+        """Resize the Parameters window to fit the whole panel, so the controls
+        are visible without scrolling. The scrollbar is shown only when the
+        screen is too short to hold everything at once."""
+
+        window = self._parameters_window
+        content = self._param_content
+        canvas = self._param_canvas
+        scrollbar = self._param_scrollbar
+        if window is None or content is None or canvas is None or scrollbar is None:
+            return
+        if not window.winfo_exists():
+            return
+
+        window.update_idletasks()
+        req_w = content.winfo_reqwidth()
+        req_h = content.winfo_reqheight()
+        screen_h = window.winfo_screenheight()
+        screen_w = window.winfo_screenwidth()
+        # Leave room for the title bar and taskbar so the window stays usable.
+        max_h = max(420, screen_h - 120)
+
+        needs_scroll = req_h > max_h
+        if needs_scroll:
+            scrollbar.grid()
+            scrollbar_w = scrollbar.winfo_reqwidth() + 2
+        else:
+            scrollbar.grid_remove()
+            scrollbar_w = 0
+
+        width = min(req_w + scrollbar_w + 4, screen_w - 40)
+        height = min(req_h + 4, max_h)
+        window.geometry(f"{int(width)}x{int(height)}")
+        canvas.configure(scrollregion=canvas.bbox("all"))
 
     # ---------------------------------------------------------- controls UI
 
+    def _make_card(self, parent: tk.Widget, title: str) -> tk.LabelFrame:
+        """A clean, minimalist section 'card' matching the hub aesthetic:
+        a thin light border and a bold header on the shared panel background."""
+
+        return tk.LabelFrame(
+            parent,
+            text=title,
+            font=("Segoe UI", 10, "bold"),
+            fg="#1a2434",
+            bg=self._panel_bg,
+            labelanchor="nw",
+            bd=0,
+            relief="flat",
+            highlightthickness=1,
+            highlightbackground="#cbd5e1",
+            highlightcolor="#cbd5e1",
+            padx=12,
+            pady=7,
+        )
+
+    def _hub_button(
+        self,
+        parent: tk.Widget,
+        text: str,
+        command,
+        *,
+        primary: bool = False,
+    ) -> tk.Button:
+        """A white, bordered button styled like the hub's buttons."""
+
+        return tk.Button(
+            parent,
+            text=text,
+            command=command,
+            font=("Segoe UI", 10, "bold") if primary else ("Segoe UI", 9, "bold"),
+            relief="raised",
+            bd=1,
+            bg="#ffffff",
+            fg="#111827",
+            activebackground="#f0f0f0",
+            highlightthickness=0,
+            takefocus=0,
+            cursor="hand2",
+            padx=8,
+            pady=8 if primary else 6,
+        )
+
     def _build_controls(self, parent: ttk.Frame) -> None:
-        simulation = ttk.LabelFrame(parent, text="Simulation", style="Section.TLabelframe")
-        simulation.grid(row=0, column=0, sticky="ew", pady=(0, 10))
+        simulation = self._make_card(parent, "Simulation")
+        simulation.grid(row=0, column=0, sticky="ew", pady=(0, 8))
         self._add_entry(simulation, "duration_ms", "Duration (ms)", 0, label_width=22)
         self._add_entry(simulation, "resting_voltage_mV", "Resting V (mV)", 1, label_width=22)
         self._add_entry(simulation, "initial_voltage_mV", "Initial V (mV)", 2, label_width=22)
-        step_buttons = ttk.Frame(simulation)
-        step_buttons.grid(row=3, column=0, columnspan=2, sticky="w", padx=4, pady=(4, 6))
+        step_buttons = tk.Frame(simulation, bg=self._panel_bg)
+        step_buttons.grid(row=3, column=0, columnspan=2, sticky="ew", padx=2, pady=(6, 2))
         step_buttons.columnconfigure((0, 1, 2, 3), weight=1)
-        ttk.Button(step_buttons, text="Init", command=self.init_view).grid(
+        self._hub_button(step_buttons, "Init", self.init_view).grid(
             row=0, column=0, sticky="ew", padx=(0, 4)
         )
-        ttk.Button(step_buttons, text="Step 0.5 ms", command=lambda: self.advance_view(0.5)).grid(
+        self._hub_button(step_buttons, "Step 0.5 ms", lambda: self.advance_view(0.5)).grid(
             row=0, column=1, sticky="ew", padx=4
         )
-        ttk.Button(step_buttons, text="Step 5 ms", command=lambda: self.advance_view(5.0)).grid(
+        self._hub_button(step_buttons, "Step 5 ms", lambda: self.advance_view(5.0)).grid(
             row=0, column=2, sticky="ew", padx=4
         )
-        ttk.Button(step_buttons, text="Full", command=self.reset_full_view).grid(
+        self._hub_button(step_buttons, "Full", self.reset_full_view).grid(
             row=0, column=3, sticky="ew", padx=(4, 0)
         )
 
-        current = ttk.LabelFrame(parent, text="Injected Current", style="Section.TLabelframe")
-        current.grid(row=1, column=0, sticky="ew", pady=(0, 10))
+        current = self._make_card(parent, "Injected Current")
+        current.grid(row=1, column=0, sticky="ew", pady=(0, 8))
         self._add_entry(current, "current_amplitude", "Amplitude (uA/cm^2)", 0, label_width=22)
         self._add_entry(current, "current_start_ms", "Start (ms)", 1, label_width=22)
         self._add_entry(current, "current_end_ms", "End (ms)", 2, label_width=22)
         self._add_entry(current, "current_baseline", "Baseline (uA/cm^2)", 3, label_width=22)
-        pulse_frame = ttk.Frame(current)
-        pulse_frame.grid(row=4, column=0, columnspan=2, sticky="w", padx=4, pady=(8, 4))
+        pulse_frame = tk.Frame(current, bg=self._panel_bg)
+        pulse_frame.grid(row=4, column=0, columnspan=2, sticky="w", padx=2, pady=(5, 1))
         ttk.Label(pulse_frame, text="Additional pulses").grid(
             row=0, column=0, sticky="w", pady=(0, 4)
         )
-        self.extra_pulses_container = ttk.Frame(pulse_frame)
+        self.extra_pulses_container = tk.Frame(pulse_frame, bg=self._panel_bg)
         self.extra_pulses_container.grid(row=1, column=0, sticky="w")
-        ttk.Button(
-            pulse_frame,
-            text="Add Pulse",
-            command=self.add_pulse_row,
-            width=FULL_BUTTON_WIDTH,
-        ).grid(row=2, column=0, sticky="w", pady=(6, 0))
+        self._hub_button(pulse_frame, "Add Pulse", self.add_pulse_row).grid(
+            row=2, column=0, sticky="w", pady=(6, 0)
+        )
 
-        conductance = ttk.LabelFrame(parent, text="Conductances", style="Section.TLabelframe")
-        conductance.grid(row=2, column=0, sticky="ew", pady=(0, 10))
+        conductance = self._make_card(parent, "Conductances")
+        conductance.grid(row=2, column=0, sticky="ew", pady=(0, 8))
         self._add_entry(conductance, "g_na", "g_Na max (mS/cm^2)", 0, label_width=22)
         self._add_entry(conductance, "g_k", "g_K max (mS/cm^2)", 1, label_width=22)
         self._add_entry(conductance, "g_l", "g_L (mS/cm^2)", 2, label_width=22)
@@ -620,29 +718,26 @@ class HodgkinHuxleySimulatorApp:
             conductance, "g_K changes", "Add g_K Change", self.add_g_k_change_row, 5
         )
 
-        reversal = ttk.LabelFrame(parent, text="Reversal Potentials", style="Section.TLabelframe")
-        reversal.grid(row=3, column=0, sticky="ew", pady=(0, 10))
+        reversal = self._make_card(parent, "Reversal Potentials")
+        reversal.grid(row=3, column=0, sticky="ew", pady=(0, 8))
         self._add_entry(reversal, "e_na", "E_Na (mV)", 0)
         self._add_entry(reversal, "e_k", "E_K (mV)", 1)
         self._add_entry(reversal, "e_l", "E_L (mV)", 2)
 
-        buttons = ttk.Frame(parent)
-        buttons.grid(row=4, column=0, sticky="ew", pady=(2, 10))
+        buttons = tk.Frame(parent, bg=self._panel_bg)
+        buttons.grid(row=4, column=0, sticky="ew", pady=(2, 6))
         buttons.columnconfigure((0, 1), weight=1, uniform="bottom")
-        ttk.Button(
-            buttons,
-            text="Run Simulation",
-            style="Run.TButton",
-            command=self.run_simulation,
+        self._hub_button(
+            buttons, "Run Simulation", self.run_simulation, primary=True
         ).grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 6))
-        ttk.Button(buttons, text="Export CSV", command=self.export_csv).grid(
+        self._hub_button(buttons, "Export CSV", self.export_csv).grid(
             row=1, column=0, sticky="ew", padx=(0, 4)
         )
-        ttk.Button(buttons, text="Reset Defaults", command=self.reset_defaults).grid(
+        self._hub_button(buttons, "Reset Defaults", self.reset_defaults).grid(
             row=1, column=1, sticky="ew", padx=(4, 0)
         )
 
-        metrics = ttk.LabelFrame(parent, text="Trace Metrics", style="Section.TLabelframe")
+        metrics = self._make_card(parent, "Trace Metrics")
         metrics.grid(row=5, column=0, sticky="ew")
         self.metrics_var = tk.StringVar(value="")
         ttk.Label(
@@ -666,7 +761,7 @@ class HodgkinHuxleySimulatorApp:
         tooltip_text = PARAMETER_TOOLTIPS.get(name)
         if label_width is not None:
             entry_row = ttk.Frame(parent)
-            entry_row.grid(row=row, column=0, columnspan=2, sticky="w", padx=(4, 0), pady=4)
+            entry_row.grid(row=row, column=0, columnspan=2, sticky="w", padx=(2, 0), pady=2)
             ttk.Label(entry_row, text=label, width=label_width).grid(row=0, column=0, sticky="w")
             entry = ttk.Entry(entry_row, textvariable=variable, width=10)
             entry.grid(row=0, column=1, sticky="w", padx=(0, 4))
@@ -676,9 +771,9 @@ class HodgkinHuxleySimulatorApp:
             self.variables[name] = variable
             return
 
-        ttk.Label(parent, text=label).grid(row=row, column=0, sticky="w", padx=(4, 2), pady=4)
+        ttk.Label(parent, text=label).grid(row=row, column=0, sticky="w", padx=(2, 2), pady=2)
         entry = ttk.Entry(parent, textvariable=variable, width=10)
-        entry.grid(row=row, column=1, sticky="w", padx=(2, 4), pady=4)
+        entry.grid(row=row, column=1, sticky="w", padx=(2, 4), pady=2)
         entry.bind("<Return>", lambda _event: self.run_simulation())
         if tooltip_text is not None:
             self._add_help_emblem(parent, row, 2, tooltip_text)
@@ -718,9 +813,9 @@ class HodgkinHuxleySimulatorApp:
         suffix: str,
     ) -> None:
         frame = ttk.Frame(parent)
-        frame.grid(row=row, column=column, sticky="w", padx=2, pady=2)
+        frame.grid(row=row, column=column, sticky="w", padx=2, pady=1)
         ttk.Label(frame, text=title, anchor="center").grid(
-            row=0, column=0, sticky="ew", pady=(0, 2)
+            row=0, column=0, sticky="ew", pady=(0, 1)
         )
         entry = ttk.Entry(frame, textvariable=variable, width=5)
         entry.grid(row=1, column=0, sticky="w")
@@ -735,13 +830,13 @@ class HodgkinHuxleySimulatorApp:
         command,
         row: int,
     ) -> ttk.Frame:
-        section = ttk.Frame(parent)
-        section.grid(row=row, column=0, columnspan=2, sticky="w", padx=4, pady=(8, 4))
+        section = tk.Frame(parent, bg=self._panel_bg)
+        section.grid(row=row, column=0, columnspan=2, sticky="w", padx=2, pady=(5, 1))
         ttk.Label(section, text=title).grid(row=0, column=0, columnspan=2, sticky="w")
-        container = ttk.Frame(section)
-        container.grid(row=1, column=0, columnspan=2, sticky="w", pady=(4, 0))
-        ttk.Button(section, text=button_text, command=command, width=FULL_BUTTON_WIDTH).grid(
-            row=2, column=0, columnspan=2, sticky="w", pady=(6, 0)
+        container = tk.Frame(section, bg=self._panel_bg)
+        container.grid(row=1, column=0, columnspan=2, sticky="w", pady=(2, 0))
+        self._hub_button(section, button_text, command).grid(
+            row=2, column=0, columnspan=2, sticky="w", pady=(5, 0)
         )
         return container
 
@@ -767,6 +862,8 @@ class HodgkinHuxleySimulatorApp:
         if removable:
             self._add_row_remove_button(row_frame, 0, 3, entry, self.extra_pulse_rows)
         self.extra_pulse_rows.append(entry)
+        if not self._suspend_fit:
+            self._fit_parameters_window()
 
     def add_g_na_change_row(
         self,
@@ -831,6 +928,8 @@ class HodgkinHuxleySimulatorApp:
         if removable:
             self._add_row_remove_button(row_frame, 0, 3, entry, rows)
         rows.append(entry)
+        if not self._suspend_fit:
+            self._fit_parameters_window()
 
     def _add_row_remove_button(
         self,
@@ -868,24 +967,31 @@ class HodgkinHuxleySimulatorApp:
         except ValueError:
             pass
         row_frame.destroy()
+        if not self._suspend_fit:
+            self._fit_parameters_window()
 
     def reset_defaults(self) -> None:
-        for field_name, value in self.defaults.__dict__.items():
-            self._param_snapshot[field_name] = str(value)
-            if field_name in self.variables:
-                self.variables[field_name].set(str(value))
-        self._pulse_snapshot = [("", "", "")]
-        self._g_na_snapshot = [("", "", "")]
-        self._g_k_snapshot = [("", "", "")]
-        if self.extra_pulses_container is not None:
-            self._clear_row_inputs(self.extra_pulses_container, self.extra_pulse_rows)
-            self.add_pulse_row(removable=False)
-        if self.g_na_changes_container is not None:
-            self._clear_row_inputs(self.g_na_changes_container, self.g_na_change_rows)
-            self.add_g_na_change_row(removable=False)
-        if self.g_k_changes_container is not None:
-            self._clear_row_inputs(self.g_k_changes_container, self.g_k_change_rows)
-            self.add_g_k_change_row(removable=False)
+        self._suspend_fit = True
+        try:
+            for field_name, value in self.defaults.__dict__.items():
+                self._param_snapshot[field_name] = str(value)
+                if field_name in self.variables:
+                    self.variables[field_name].set(str(value))
+            self._pulse_snapshot = [("", "", "")]
+            self._g_na_snapshot = [("", "", "")]
+            self._g_k_snapshot = [("", "", "")]
+            if self.extra_pulses_container is not None:
+                self._clear_row_inputs(self.extra_pulses_container, self.extra_pulse_rows)
+                self.add_pulse_row(removable=False)
+            if self.g_na_changes_container is not None:
+                self._clear_row_inputs(self.g_na_changes_container, self.g_na_change_rows)
+                self.add_g_na_change_row(removable=False)
+            if self.g_k_changes_container is not None:
+                self._clear_row_inputs(self.g_k_changes_container, self.g_k_change_rows)
+                self.add_g_k_change_row(removable=False)
+        finally:
+            self._suspend_fit = False
+        self._fit_parameters_window()
         self.status_var.set("Default HH parameters loaded")
 
     def _clear_row_inputs(self, parent: ttk.Frame | None, rows: list) -> None:
