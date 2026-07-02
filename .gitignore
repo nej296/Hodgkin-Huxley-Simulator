@@ -21,6 +21,12 @@ data/generated/*
 .ipynb_checkpoints/
 *.log
 
+# PyInstaller / Inno Setup build artifacts
+build/
+dist/
+installer/
+*.spec
+
 # NEURON/NMODL build artifacts
 nrnmech.dll
 *.nrnmech.dll

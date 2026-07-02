@@ -175,6 +175,7 @@ class HodgkinHuxleySimulatorApp:
         self.root = root
         self.root.title("HH Simulator")
         self.root.resizable(False, False)
+        self._apply_window_icon()
 
         self.defaults = ControlDefaults()
 
@@ -225,6 +226,41 @@ class HodgkinHuxleySimulatorApp:
 
         # Prime an initial simulation so any graph opened has data ready.
         self._run_simulation_from_snapshot()
+
+    def _apply_window_icon(self) -> None:
+        """Set the taskbar/title-bar icon, whether run from source or bundled."""
+
+        import sys
+
+        base = Path(getattr(sys, "_MEIPASS", PROJECT_ROOT))
+
+        # Windows groups taskbar icons by AppUserModelID; setting an explicit one
+        # makes the taskbar use this app's own icon instead of a generic default.
+        try:
+            import ctypes
+
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
+                "com.nej296.hhsimulator"
+            )
+        except Exception:  # noqa: BLE001 - non-Windows or unavailable API
+            pass
+
+        ico_path = base / "app_icon.ico"
+        try:
+            if ico_path.exists():
+                self.root.iconbitmap(default=str(ico_path))
+        except tk.TclError:
+            pass
+
+        # PNG icon via iconphoto is a robust fallback and also drives the
+        # taskbar icon on many setups. Keep a reference so it isn't GC'd.
+        png_path = base / "app_icon.png"
+        try:
+            if png_path.exists():
+                self._window_icon_image = tk.PhotoImage(file=str(png_path))
+                self.root.iconphoto(True, self._window_icon_image)
+        except tk.TclError:
+            pass
 
     # ------------------------------------------------------------------ style
 
