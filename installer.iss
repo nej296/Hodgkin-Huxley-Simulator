@@ -3,6 +3,7 @@
 ; single Setup.exe that installs the app with shortcuts and an uninstaller.
 
 #define MyAppName "Hodgkin-Huxley Simulator"
+#define MyAppIconName "hhsimulator"
 #define MyAppShortName "HH-Simulator"
 #define MyAppVersion "1.0.0"
 #define MyAppPublisher "Nicholas Johnson"
@@ -44,9 +45,9 @@ Source: "dist\HH-Simulator\*"; DestDir: "{app}"; Flags: ignoreversion recursesub
 Source: "app_icon.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\app_icon.ico"
-Name: "{group}\Uninstall {#MyAppName}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\app_icon.ico"; Tasks: desktopicon
+Name: "{group}\{#MyAppIconName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\app_icon.ico"
+Name: "{group}\Uninstall {#MyAppIconName}"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\{#MyAppIconName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\app_icon.ico"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
