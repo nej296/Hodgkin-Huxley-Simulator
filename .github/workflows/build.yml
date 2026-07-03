@@ -33,9 +33,10 @@ jobs:
         include:
           - os: windows-latest
             asset: installer/HH-Simulator-Setup.exe
-          # macos-13 is an Intel (x86_64) runner: the resulting app runs on
-          # Intel Macs natively and on Apple Silicon via Rosetta 2.
-          - os: macos-13
+          # macos-latest is an Apple Silicon (arm64) runner: fast and always
+          # available. The resulting app runs natively on all Apple Silicon
+          # Macs (M1 and newer, i.e. essentially every Mac since late 2020).
+          - os: macos-latest
             asset: HH-Simulator-macOS.zip
           - os: ubuntu-latest
             asset: HH-Simulator-Linux.tar.gz
