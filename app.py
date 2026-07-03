@@ -174,7 +174,9 @@ class HodgkinHuxleySimulatorApp:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
         self.root.title("HH Simulator")
-        self.root.resizable(False, False)
+        # Allow the hub to be resized/shrunk if the user wants; the default size
+        # is still set in _build_hub, this just makes it adjustable.
+        self.root.resizable(True, True)
         self._apply_window_icon()
 
         self.defaults = ControlDefaults()
@@ -288,7 +290,9 @@ class HodgkinHuxleySimulatorApp:
     # ------------------------------------------------------------------ hub
 
     def _build_hub(self) -> None:
+        # Keep the default hub size, but allow the user to shrink it if desired.
         self.root.geometry("520x220")
+        self.root.minsize(300, 150)
         frame = ttk.Frame(self.root, padding=(20, 18, 20, 18))
         frame.grid(row=0, column=0, sticky="nsew")
         self.root.columnconfigure(0, weight=1)
@@ -394,15 +398,24 @@ class HodgkinHuxleySimulatorApp:
 
         screen_w = self.root.winfo_screenwidth()
         screen_h = self.root.winfo_screenheight()
-        margin_x, margin_top, taskbar_reserve = 6, 6, 60
-        width = min(1200, screen_w - margin_x * 2)
+        margin_top, taskbar_reserve, right_margin = 6, 60, 6
+
+        # Open the stacked column to the RIGHT of the hub so it doesn't cover it.
+        gap = 14
+        left = self.root.winfo_rootx() + self.root.winfo_width() + gap
+        width = min(1200, screen_w - left - right_margin)
+        if width < 480:
+            # Not enough room to the right (small screen / hub near the edge):
+            # use a readable width and shift left just enough to stay on screen.
+            width = min(1200, 480)
+            left = max(6, screen_w - width - right_margin)
         column_height = screen_h - margin_top - taskbar_reserve
 
         # Measure the window decoration (title bar + border) from the first window.
         # winfo_y is the outer-frame top and wm geometry's position sets that same
         # top, so placing at the running outer-top stacks the frames flush.
         first = windows[0]
-        first.geometry(f"{width}x200+{margin_x}+{margin_top}")
+        first.geometry(f"{width}x200+{left}+{margin_top}")
         self.root.update_idletasks()
         title_bar = max(0, first.winfo_rooty() - first.winfo_y())
         side_border = max(0, first.winfo_rootx() - first.winfo_x())
@@ -414,7 +427,7 @@ class HodgkinHuxleySimulatorApp:
 
         y = margin_top
         for window in windows:
-            window.geometry(f"{width}x{client_height}+{margin_x}+{y}")
+            window.geometry(f"{width}x{client_height}+{left}+{y}")
             # Apply each move before computing the next one -- without a refresh
             # between placements the window manager keeps its own cascade position
             # and only the size sticks.
