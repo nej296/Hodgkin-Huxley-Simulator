@@ -22,23 +22,32 @@ permissions:
 
 jobs:
   mac:
-    name: Build macOS .dmg
-    runs-on: macos-latest   # Apple Silicon (arm64)
+    name: Build macOS .dmg (Intel/x86_64, runs on all Macs)
+    runs-on: macos-latest   # Apple Silicon runner; we cross-build x86_64 on it.
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
+      # Build an Intel (x86_64) app so it runs natively on Intel Macs AND on
+      # Apple Silicon via Rosetta 2 — i.e. essentially every Mac. We do this on
+      # the (reliable) Apple Silicon runner because the Intel runner pool no
+      # longer schedules; Rosetta lets us run an x86_64 Python here.
+      - name: Ensure Rosetta 2
+        run: softwareupdate --install-rosetta --agree-to-license || true
 
-      - name: Install Python dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt pyinstaller
-
-      - name: Build .app and package .dmg
+      - name: Install universal2 Python (provides an x86_64 slice)
         run: |
           set -euo pipefail
+          curl -fsSL https://www.python.org/ftp/python/3.11.9/python-3.11.9-macos11.pkg -o /tmp/python.pkg
+          sudo installer -pkg /tmp/python.pkg -target /
+
+      - name: Build x86_64 .app and package .dmg
+        run: |
+          set -euo pipefail
+          PY=/Library/Frameworks/Python.framework/Versions/3.11/bin/python3
+
+          # Install x86_64 wheels by running pip under Rosetta.
+          arch -x86_64 "$PY" -m pip install --upgrade pip
+          arch -x86_64 "$PY" -m pip install -r requirements.txt pyinstaller
 
           # Branded .icns icon from the PNG.
           mkdir -p icon.iconset
@@ -51,10 +60,14 @@ jobs:
           ICON_FLAG=""
           [ -f app_icon.icns ] && ICON_FLAG="--icon app_icon.icns"
 
-          pyinstaller --noconfirm --clean --windowed --name HH-Simulator $ICON_FLAG \
+          arch -x86_64 "$PY" -m PyInstaller --noconfirm --clean --windowed \
+            --name HH-Simulator $ICON_FLAG --target-arch x86_64 \
             --add-data "app_icon.ico:." --add-data "app_icon.png:." app.py
 
-          # Ad-hoc sign so the unsigned bundle runs on Apple Silicon.
+          # Confirm we really produced an x86_64 binary.
+          lipo -archs "dist/HH-Simulator.app/Contents/MacOS/HH-Simulator"
+
+          # Ad-hoc sign so the unsigned bundle runs cleanly once quarantine is cleared.
           codesign --force --deep --sign - "dist/HH-Simulator.app" || true
 
           # Assemble a drag-to-install disk image: the app + an Applications alias.
