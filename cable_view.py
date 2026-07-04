@@ -599,14 +599,13 @@ class AxonPropagationView:
 
         # Mark the three recording sites in black / red / blue so the spatial
         # profile links back to the Voltage vs Time traces.
-        # The axon-proper site is drawn black here (rather than the red used in
-        # the Voltage vs Time graph); presynaptic stays black and postsynaptic blue.
+        # Mark the three recording sites in black / red / blue so the spatial
+        # profile links back to the Voltage vs Time traces.
         self._dist_site_markers = {}
         for site in SITE_ORDER:
             idx = result.site_index[site]
-            color = "#000000" if site == SITE_AXON_MIDDLE else SITE_COLORS[site]
-            ax.axvline(x[idx], color=color, lw=1.0, ls=":", alpha=0.6, zorder=1)
-            (marker,) = ax.plot([x[idx]], [v0[idx]], "o", color=color,
+            ax.axvline(x[idx], color=SITE_COLORS[site], lw=1.0, ls=":", alpha=0.6, zorder=1)
+            (marker,) = ax.plot([x[idx]], [v0[idx]], "o", color=SITE_COLORS[site],
                                 ms=7, markeredgecolor="white", markeredgewidth=1.0,
                                 zorder=3, label=SITE_LEGEND[site])
             self._dist_site_markers[site] = marker
