@@ -182,12 +182,12 @@ class AxonPropagationView:
 
         window = tk.Toplevel(self.root)
         window.title("Axon AP Propagation - Model")
-        window.geometry("620x500+40+60")
-        window.minsize(420, 340)
+        window.geometry("440x360+40+60")
+        window.minsize(300, 240)
         window.protocol("WM_DELETE_WINDOW", self._on_diagram_close)
         self._diagram_window = window
 
-        figure = Figure(figsize=(6.0, 4.8), dpi=100)
+        figure = Figure(figsize=(4.4, 3.6), dpi=100)
         figure.patch.set_facecolor("white")
         self._diagram_figure = figure
         self._cartoon_ax = figure.add_axes([0.06, 0.56, 0.88, 0.38])
@@ -516,12 +516,12 @@ class AxonPropagationView:
             return
         window = tk.Toplevel(self.root)
         window.title("Axon AP Propagation - Voltage vs Time")
-        window.geometry("680x420+680+60")
-        window.minsize(420, 300)
+        window.geometry("480x320+500+60")
+        window.minsize(320, 220)
         window.protocol("WM_DELETE_WINDOW", self._on_graph_close)
         self._graph_window = window
 
-        figure = Figure(figsize=(6.6, 4.0), dpi=100)
+        figure = Figure(figsize=(4.8, 3.2), dpi=100)
         figure.patch.set_facecolor("white")
         self._graph_figure = figure
         self._graph_ax = figure.add_subplot(111)
@@ -570,12 +570,12 @@ class AxonPropagationView:
             return
         window = tk.Toplevel(self.root)
         window.title("Axon AP Propagation - Voltage vs Distance")
-        window.geometry("680x420+680+520")
-        window.minsize(420, 300)
+        window.geometry("480x320+500+440")
+        window.minsize(320, 220)
         window.protocol("WM_DELETE_WINDOW", self._on_dist_close)
         self._dist_window = window
 
-        figure = Figure(figsize=(6.6, 4.0), dpi=100)
+        figure = Figure(figsize=(4.8, 3.2), dpi=100)
         figure.patch.set_facecolor("white")
         self._dist_figure = figure
         self._dist_ax = figure.add_subplot(111)
