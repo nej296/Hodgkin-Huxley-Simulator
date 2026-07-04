@@ -613,7 +613,11 @@ class AxonPropagationView:
         ax.set_title("Voltage vs Distance", fontsize=12, color=INK)
         ax.set_xlabel("Distance along axon (um)")
         ax.set_ylabel("Membrane voltage (mV)")
-        ax.set_xlim(float(x[0]), float(x[-1]))
+        # Pad the x-range slightly so the presynaptic (x=0) and postsynaptic
+        # (x=max) soma markers sit fully inside the axes instead of half-clipped
+        # at the edges.
+        x_pad = max(1.0, 0.03 * (float(x[-1]) - float(x[0])))
+        ax.set_xlim(float(x[0]) - x_pad, float(x[-1]) + x_pad)
         ax.set_ylim(V_MIN, V_MAX)
         ax.grid(True, color="#ececec", lw=0.8)
         ax.legend(loc="upper right", fontsize=8, framealpha=0.9)
