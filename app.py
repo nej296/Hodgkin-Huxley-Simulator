@@ -411,7 +411,7 @@ class HodgkinHuxleySimulatorApp:
         menu.add_separator()
         multi = tk.Menu(menu, tearoff=0)
         multi.add_command(
-            label="Axon voltage (3 sites + propagation)",
+            label="Axon voltage (3 sites)",
             command=self._axon_view.open_graph,
         )
         multi.add_command(

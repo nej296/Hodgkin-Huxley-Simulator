@@ -37,12 +37,18 @@ from src.simulation.axon_propagation import (
     SITE_PRESYNAPTIC,
 )
 
-# Colour per recording site, reused across the cartoon, circuit and graph so the
-# three sites are visually linked everywhere.
-SITE_COLORS: dict[str, str] = {
-    "presynaptic": "#1f77b4",
-    "axon_middle": "#2ca02c",
-    "postsynaptic": "#d62728",
+# A single, restrained ink colour is used for the whole feature. The model
+# schematic and the voltage graphs are deliberately monochrome and quiet so the
+# science -- not the styling -- is what the student reads.
+INK = "#1a1a1a"
+MUTED = "#8a8a8a"
+TRACE = "#1f2d3d"
+
+# Titles for the three stacked voltage graphs, in top-to-bottom order.
+GRAPH_TITLES: dict[str, str] = {
+    "presynaptic": "Presynaptic Soma",
+    "axon_middle": "Axon Proper",
+    "postsynaptic": "Postsynaptic Soma",
 }
 
 
@@ -96,9 +102,14 @@ class AxonPropagationView:
     # ---------------------------------------------------------------- open
 
     def open(self) -> None:
-        """Open (or raise) both the understanding diagram and the parameters."""
+        """Open (or raise) the parameters panel.
 
-        self.open_diagram()
+        Hitting the Multi-Compartment button opens only the parameters. The
+        model schematic is a separate, optional window reached from the "Show
+        model diagram" button in the panel (or the Graphs menu), so nothing
+        stacks up on the user unasked.
+        """
+
         self.open_parameters()
 
     def any_open(self) -> bool:
@@ -117,25 +128,16 @@ class AxonPropagationView:
 
         window = tk.Toplevel(self.root)
         window.title("Axon AP Propagation - Model")
-        window.geometry("640x520")
-        window.minsize(420, 360)
+        window.geometry("620x500")
+        window.minsize(420, 340)
         self._diagram_window = window
 
-        figure = Figure(figsize=(6.2, 5.0), dpi=100)
-        cartoon_ax = figure.add_axes([0.04, 0.56, 0.92, 0.40])
-        circuit_ax = figure.add_axes([0.04, 0.06, 0.92, 0.40])
+        figure = Figure(figsize=(6.0, 4.8), dpi=100)
+        figure.patch.set_facecolor("white")
+        cartoon_ax = figure.add_axes([0.06, 0.58, 0.88, 0.36])
+        circuit_ax = figure.add_axes([0.06, 0.08, 0.88, 0.36])
         self._draw_cartoon(cartoon_ax)
         self._draw_circuit(circuit_ax)
-        figure.text(
-            0.5,
-            0.505,
-            "Equivalent circuit of the axon membrane (discretised cable)",
-            ha="center",
-            va="center",
-            fontsize=9,
-            style="italic",
-            color="#444444",
-        )
 
         canvas = FigureCanvasTkAgg(figure, master=window)
         canvas.get_tk_widget().pack(side="top", fill="both", expand=True)
@@ -143,122 +145,118 @@ class AxonPropagationView:
         self._diagram_figure = figure  # keep a reference
 
     def _draw_cartoon(self, ax) -> None:
+        """Minimal black-and-white anatomy: soma - axon - soma."""
+
         ax.clear()
         ax.set_xlim(0, 10)
         ax.set_ylim(0, 4)
+        ax.set_aspect("equal")
         ax.axis("off")
-        ax.set_title("Presynaptic soma  ->  axon  ->  postsynaptic soma", fontsize=10)
 
-        soma_r = 0.7
-        pre = (1.4, 2.0)
-        post = (8.6, 2.0)
-        mid = (5.0, 2.0)
+        soma_r = 0.62
+        pre = (1.5, 2.2)
+        post = (8.5, 2.2)
 
-        # Axon as a thick line connecting the two somas.
-        ax.plot([pre[0], post[0]], [pre[1], post[1]], color="#333333", lw=6, solid_capstyle="round", zorder=1)
-
-        # Somas as open circles.
-        for centre, site in ((pre, SITE_PRESYNAPTIC), (post, SITE_POSTSYNAPTIC)):
+        # Axon: a single clean line from soma edge to soma edge.
+        ax.plot(
+            [pre[0] + soma_r, post[0] - soma_r],
+            [pre[1], post[1]],
+            color=INK,
+            lw=1.6,
+            solid_capstyle="round",
+            zorder=1,
+        )
+        # Somas: plain open circles.
+        for centre in (pre, post):
             ax.add_patch(
                 mpatches.Circle(centre, soma_r, facecolor="white",
-                                edgecolor=SITE_COLORS[site], lw=2.5, zorder=3)
+                                edgecolor=INK, lw=1.6, zorder=2)
             )
 
-        # Recording-site markers.
-        for centre, site in ((pre, "presynaptic"), (mid, "axon_middle"), (post, "postsynaptic")):
-            ax.plot(centre[0], centre[1], "o", color=SITE_COLORS[site], ms=9, zorder=4)
-
-        ax.annotate("axon", xy=(5.0, 2.0), xytext=(5.0, 1.05), ha="center", fontsize=9, color="#333333")
-        ax.text(pre[0], pre[1] - 1.1, "presynaptic", ha="center", fontsize=8, color=SITE_COLORS["presynaptic"])
-        ax.text(mid[0], mid[1] + 0.55, "axon middle", ha="center", fontsize=8, color=SITE_COLORS["axon_middle"])
-        ax.text(post[0], post[1] - 1.1, "postsynaptic", ha="center", fontsize=8, color=SITE_COLORS["postsynaptic"])
-
-        # Propagation arrow.
-        ax.annotate(
-            "", xy=(6.6, 3.2), xytext=(3.4, 3.2),
-            arrowprops=dict(arrowstyle="-|>", color="#888888", lw=1.6),
-        )
-        ax.text(5.0, 3.45, "action potential", ha="center", fontsize=8, color="#888888")
+        # Quiet anatomical labels only -- no markers, arrows or annotations that
+        # give away what the student is meant to discover.
+        ax.text(pre[0], pre[1] - soma_r - 0.35, "Presynaptic soma",
+                ha="center", va="top", fontsize=9, color=INK)
+        ax.text(5.0, 2.2 + 0.28, "Axon", ha="center", va="bottom", fontsize=9, color=INK)
+        ax.text(post[0], post[1] - soma_r - 0.35, "Postsynaptic soma",
+                ha="center", va="top", fontsize=9, color=INK)
 
     def _draw_circuit(self, ax) -> None:
-        """Draw the discretised-cable equivalent circuit of the axon membrane."""
+        """Discretised-cable equivalent circuit of the axon membrane (monochrome)."""
 
         ax.clear()
         ax.set_xlim(0, 10)
-        ax.set_ylim(0, 4)
+        ax.set_ylim(0, 4.2)
         ax.axis("off")
 
         n_units = 4
-        x0, x1 = 0.6, 9.4
+        x0, x1 = 0.9, 9.1
         xs = np.linspace(x0, x1, n_units)
-        top_y = 3.4          # intracellular rail
-        bot_y = 0.5          # extracellular rail
-        branch_top = 2.7
-        branch_bot = 1.3
+        top_y = 3.5          # intracellular rail
+        bot_y = 0.55         # extracellular rail
+        branch_top = 2.8
+        branch_mid = 1.9
 
-        # Intracellular top rail with axial resistors R_a between the nodes.
-        ax.plot([x0 - 0.3, x1 + 0.3], [top_y, top_y], color="#333333", lw=1.5, zorder=1)
+        # Intracellular rail, broken by axial resistors R_a between nodes.
+        ax.plot([x0 - 0.35, xs[0]], [top_y, top_y], color=INK, lw=1.3, zorder=1)
         for i in range(n_units - 1):
-            xa, xb = xs[i], xs[i + 1]
-            self._resistor(ax, (xa + xb) / 2, top_y, width=0.7, label="R_a")
-        # Extracellular bottom rail (ground).
-        ax.plot([x0 - 0.3, x1 + 0.3], [bot_y, bot_y], color="#333333", lw=1.5, zorder=1)
+            self._resistor(ax, xs[i], xs[i + 1], top_y, label="R_a")
+        ax.plot([xs[-1], x1 + 0.35], [top_y, top_y], color=INK, lw=1.3, zorder=1)
+        # Extracellular rail (common ground).
+        ax.plot([x0 - 0.35, x1 + 0.35], [bot_y, bot_y], color=INK, lw=1.3, zorder=1)
 
         for x in xs:
-            # Node lead down from the top rail.
-            ax.plot([x, x], [top_y, branch_top], color="#333333", lw=1.2)
-            # Membrane branch: a capacitor (C_m) and the ionic conductance/battery
-            # (g + E) in parallel, from branch_top down to the extracellular rail.
-            cap_x = x - 0.45
-            g_x = x + 0.45
-            ax.plot([x, cap_x], [branch_top, branch_top], color="#333333", lw=1.2)
-            ax.plot([x, g_x], [branch_top, branch_top], color="#333333", lw=1.2)
-            self._capacitor(ax, cap_x, (branch_top + branch_bot) / 2)
-            self._battery(ax, g_x, (branch_top + branch_bot) / 2)
-            ax.plot([cap_x, cap_x], [branch_bot - 0.15, bot_y], color="#333333", lw=1.2)
-            ax.plot([g_x, g_x], [branch_bot - 0.35, bot_y], color="#333333", lw=1.2)
+            ax.plot([x, x], [top_y, branch_top], color=INK, lw=1.1)
+            cap_x = x - 0.42
+            g_x = x + 0.42
+            ax.plot([cap_x, g_x], [branch_top, branch_top], color=INK, lw=1.1)
+            ax.plot([cap_x, cap_x], [branch_top, branch_mid + 0.14], color=INK, lw=1.1)
+            ax.plot([g_x, g_x], [branch_top, branch_mid + 0.22], color=INK, lw=1.1)
+            self._capacitor(ax, cap_x, branch_mid)
+            self._battery(ax, g_x, branch_mid)
+            ax.plot([cap_x, cap_x], [branch_mid - 0.14, bot_y], color=INK, lw=1.1)
+            ax.plot([g_x, g_x], [branch_mid - 0.30, bot_y], color=INK, lw=1.1)
 
-        ax.text(xs[0], top_y + 0.25, "intracellular", fontsize=7.5, color="#666666")
-        ax.text(xs[0], bot_y - 0.32, "extracellular", fontsize=7.5, color="#666666")
-        ax.text(xs[0] - 0.35, (branch_top + branch_bot) / 2, "C_m", fontsize=7.5,
-                color="#1f77b4", ha="right", va="center")
-        ax.text(xs[0] + 0.9, (branch_top + branch_bot) / 2, "g, E", fontsize=7.5,
-                color="#d62728", ha="left", va="center")
+        ax.text(x0 - 0.35, top_y + 0.22, "intracellular", fontsize=8, color=MUTED, va="bottom")
+        ax.text(x0 - 0.35, bot_y - 0.22, "extracellular", fontsize=8, color=MUTED, va="top")
+        ax.text(xs[0] - 0.62, branch_mid, "C_m", fontsize=8, color=MUTED, ha="right", va="center")
+        ax.text(xs[0] + 0.62, branch_mid, "g, E", fontsize=8, color=MUTED, ha="left", va="center")
 
     @staticmethod
-    def _resistor(ax, cx, cy, width=0.7, label="") -> None:
-        n = 6
-        xs = np.linspace(cx - width / 2, cx + width / 2, n + 1)
-        ys = [cy + (0.12 if k % 2 else -0.12) for k in range(n)] + [cy]
-        # zig-zag: connect leads then teeth
-        ax.plot([cx - width / 2 - 0.25, cx - width / 2], [cy, cy], color="#333333", lw=1.2)
-        pts_x = [cx - width / 2]
+    def _resistor(ax, xa, xb, cy, label="") -> None:
+        """Zig-zag resistor centred between node x-positions xa and xb on rail cy."""
+
+        body = 0.62
+        cx = (xa + xb) / 2
+        left = cx - body / 2
+        right = cx + body / 2
+        ax.plot([xa, left], [cy, cy], color=INK, lw=1.3)
+        ax.plot([right, xb], [cy, cy], color=INK, lw=1.3)
+        teeth = 6
+        step = body / teeth
+        pts_x = [left]
         pts_y = [cy]
-        for k in range(n):
-            pts_x.append(xs[k + 1])
-            pts_y.append(cy + (0.14 if k % 2 == 0 else -0.14))
-        pts_x.append(cx + width / 2 + 0.25)
+        for k in range(teeth):
+            pts_x.append(left + step * (k + 0.5))
+            pts_y.append(cy + (0.13 if k % 2 == 0 else -0.13))
+        pts_x.append(right)
         pts_y.append(cy)
-        ax.plot(pts_x, pts_y, color="#333333", lw=1.2)
+        ax.plot(pts_x, pts_y, color=INK, lw=1.3)
         if label:
-            ax.text(cx, cy + 0.28, label, fontsize=7, ha="center", color="#666666")
+            ax.text(cx, cy + 0.26, label, fontsize=7.5, ha="center", color=MUTED)
 
     @staticmethod
     def _capacitor(ax, cx, cy) -> None:
-        gap = 0.12
-        plate = 0.32
-        ax.plot([cx - plate / 2, cx + plate / 2], [cy + gap, cy + gap], color="#1f77b4", lw=2)
-        ax.plot([cx - plate / 2, cx + plate / 2], [cy - gap, cy - gap], color="#1f77b4", lw=2)
-        ax.plot([cx, cx], [cy + gap, cy + 0.45], color="#333333", lw=1.2)
-        ax.plot([cx, cx], [cy - gap, cy - 0.45], color="#333333", lw=1.2)
+        gap = 0.11
+        plate = 0.34
+        ax.plot([cx - plate / 2, cx + plate / 2], [cy + gap, cy + gap], color=INK, lw=1.6)
+        ax.plot([cx - plate / 2, cx + plate / 2], [cy - gap, cy - gap], color=INK, lw=1.6)
 
     @staticmethod
     def _battery(ax, cx, cy) -> None:
-        # Battery (long/short bars) in series with a small resistor, schematic.
-        ax.plot([cx, cx], [cy + 0.45, cy + 0.12], color="#333333", lw=1.2)
-        ax.plot([cx - 0.22, cx + 0.22], [cy + 0.12, cy + 0.12], color="#d62728", lw=2.4)  # long plate (+)
-        ax.plot([cx - 0.12, cx + 0.12], [cy - 0.02, cy - 0.02], color="#d62728", lw=1.4)  # short plate (-)
-        ax.plot([cx, cx], [cy - 0.02, cy - 0.45], color="#333333", lw=1.2)
+        # Battery symbol (long +, short - plate) representing the ionic g/E branch.
+        ax.plot([cx - 0.20, cx + 0.20], [cy + 0.10, cy + 0.10], color=INK, lw=1.9)  # long plate
+        ax.plot([cx - 0.11, cx + 0.11], [cy - 0.06, cy - 0.06], color=INK, lw=1.2)  # short plate
 
     # --------------------------------------------------- parameters window
 
@@ -305,8 +303,16 @@ class AxonPropagationView:
         self._build_field_section(outer, "Morphometrics", _MORPHO_FIELDS)
         self._build_field_section(outer, "Membrane & conductances", _CHANNEL_FIELDS)
 
-        run_btn = ttk.Button(outer, text="Run propagation", command=self.run)
-        run_btn.pack(fill="x", pady=(4, 6))
+        button_row = ttk.Frame(outer)
+        button_row.pack(fill="x", pady=(4, 6))
+        button_row.columnconfigure(0, weight=1)
+        button_row.columnconfigure(1, weight=1)
+        ttk.Button(button_row, text="Run propagation", command=self.run).grid(
+            row=0, column=0, sticky="ew", padx=(0, 3)
+        )
+        ttk.Button(button_row, text="Show model diagram", command=self.open_diagram).grid(
+            row=0, column=1, sticky="ew", padx=(3, 0)
+        )
 
         self._metrics_var = tk.StringVar(value="Run to see propagation delays.")
         ttk.Label(
@@ -449,12 +455,13 @@ class AxonPropagationView:
 
         window = tk.Toplevel(self.root)
         window.title("Axon AP Propagation - Voltage")
-        window.geometry("760x560")
-        window.minsize(420, 320)
+        window.geometry("560x680")
+        window.minsize(380, 420)
         window.protocol("WM_DELETE_WINDOW", self._on_graph_close)
         self._graph_window = window
 
-        figure = Figure(figsize=(7.4, 5.4), dpi=100)
+        figure = Figure(figsize=(5.4, 6.6), dpi=100)
+        figure.patch.set_facecolor("white")
         self._graph_figure = figure
         canvas = FigureCanvasTkAgg(figure, master=window)
         canvas.get_tk_widget().pack(fill="both", expand=True)
@@ -467,28 +474,29 @@ class AxonPropagationView:
         figure.clear()
         result = self.result
 
-        ax_v = figure.add_subplot(2, 1, 1)
-        for site in SITE_ORDER:
-            ax_v.plot(result.time_ms, result.site_trace(site),
-                      color=SITE_COLORS[site], lw=1.6, label=SITE_LABELS[site])
-        ax_v.set_ylabel("V (mV)")
-        ax_v.set_title("Membrane voltage at the three recording sites")
-        ax_v.legend(loc="upper right", fontsize=8)
-        ax_v.grid(True, alpha=0.3)
+        # Three stacked graphs, one per recording site, all sharing identical
+        # mV-vs-time axes so the traces can be compared directly by eye.
+        v_all = result.voltage_mV
+        v_min = float(np.min(v_all))
+        v_max = float(np.max(v_all))
+        pad = max(5.0, 0.08 * (v_max - v_min))
+        y_lim = (v_min - pad, v_max + pad)
+        x_lim = (float(result.time_ms[0]), float(result.time_ms[-1]))
 
-        # Space-time (kymograph) view: voltage over position and time.
-        ax_k = figure.add_subplot(2, 1, 2)
-        v = result.voltage_mV  # (T, N)
-        extent = [result.time_ms[0], result.time_ms[-1],
-                  result.arc_length_um[-1], result.arc_length_um[0]]
-        im = ax_k.imshow(v.T, aspect="auto", extent=extent, cmap="viridis",
-                         vmin=-80, vmax=50, interpolation="nearest")
-        ax_k.set_xlabel("time (ms)")
-        ax_k.set_ylabel("position along axon (um)")
-        ax_k.set_title("Propagation (voltage vs position and time)")
-        figure.colorbar(im, ax=ax_k, label="V (mV)", pad=0.01)
+        axes = figure.subplots(3, 1, sharex=True, sharey=True)
+        for ax, site in zip(axes, SITE_ORDER):
+            ax.plot(result.time_ms, result.site_trace(site), color=TRACE, lw=1.4)
+            ax.set_title(GRAPH_TITLES[site], fontsize=10, color=INK, pad=4)
+            ax.set_ylabel("Vm (mV)", fontsize=9)
+            ax.set_xlim(x_lim)
+            ax.set_ylim(y_lim)
+            ax.grid(True, color="#e6e6e6", lw=0.8)
+            ax.tick_params(labelsize=8)
+            for spine in ("top", "right"):
+                ax.spines[spine].set_visible(False)
+        axes[-1].set_xlabel("Time (ms)", fontsize=9)
 
-        figure.tight_layout()
+        figure.tight_layout(h_pad=1.4)
         if self._graph_canvas is not None:
             self._graph_canvas.draw()
 
