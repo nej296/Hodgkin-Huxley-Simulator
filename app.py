@@ -28,6 +28,8 @@ from src.simulation.protocols import (
 from src.simulation.runner import SimulationResult, simulate
 from src.utils.export import export_simulation_csv
 
+from cable_view import AxonPropagationView
+
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 DEFAULT_INTEGRATION_DT_MS = 0.01
@@ -210,6 +212,10 @@ class HodgkinHuxleySimulatorApp:
         self._graph_windows: dict[str, dict] = {}
         self._help_canvases: list[FigureCanvasTkAgg] = []
 
+        # Multi-Compartment Cable Equation feature (soma -> axon -> soma AP
+        # propagation). Self-contained; owns its own Toplevel windows.
+        self._axon_view = AxonPropagationView(self.root)
+
         # Ion channel isolate state (persists across window close/reopen).
         self._gating_visible: dict[str, bool] = {"m": True, "h": True, "n": True}
 
@@ -311,9 +317,10 @@ class HodgkinHuxleySimulatorApp:
             bg="#ffffff",
             activebackground="#f0f0f0",
         )
-        tk.Button(frame, text="Parameters", command=self.open_parameters_tab, **common).grid(
-            row=0, column=0, sticky="ew", padx=4
+        self._parameters_button = tk.Button(
+            frame, text="Parameters ▾", command=self._show_parameters_menu, **common
         )
+        self._parameters_button.grid(row=0, column=0, sticky="ew", padx=4)
         self._graphs_button = tk.Button(
             frame, text="Graphs ▾", command=self._show_graphs_menu, **common
         )
@@ -364,15 +371,54 @@ class HodgkinHuxleySimulatorApp:
         )
         # progress bar + label are hidden by default; shown only while a run is in progress
 
+    def _show_parameters_menu(self) -> None:
+        """Dropdown that chooses which model's parameters to open.
+
+        The single-compartment HH model (the original app) and the multi-
+        compartment cable model (soma -> axon -> soma AP propagation) are kept
+        fully separate; this menu is the one place the user switches between
+        them.
+        """
+
+        menu = tk.Menu(self.root, tearoff=0)
+        menu.add_command(
+            label="Single-Compartment HH", command=self.open_parameters_tab
+        )
+        menu.add_command(
+            label="Multi-Compartment Cable Equation",
+            command=self.open_axon_propagation,
+        )
+        x = self._parameters_button.winfo_rootx()
+        y = self._parameters_button.winfo_rooty() + self._parameters_button.winfo_height()
+        menu.tk_popup(x, y)
+
+    def open_axon_propagation(self) -> None:
+        """Open the multi-compartment cable feature (diagram + parameters)."""
+
+        self._axon_view.open()
+
     def _show_graphs_menu(self) -> None:
         menu = tk.Menu(self.root, tearoff=0)
-        menu.add_command(label="Display all graphs (stacked)", command=self.display_all_graphs)
-        menu.add_separator()
+        single = tk.Menu(menu, tearoff=0)
+        single.add_command(label="Display all graphs (stacked)", command=self.display_all_graphs)
+        single.add_separator()
         for kind in GRAPH_ORDER:
-            menu.add_command(
+            single.add_command(
                 label=GRAPH_LABELS[kind],
                 command=lambda k=kind: self.open_graph_window(k),
             )
+        menu.add_cascade(label="Single-Compartment HH", menu=single)
+        menu.add_separator()
+        multi = tk.Menu(menu, tearoff=0)
+        multi.add_command(
+            label="Axon voltage (3 sites + propagation)",
+            command=self._axon_view.open_graph,
+        )
+        multi.add_command(
+            label="Model diagram & equivalent circuit",
+            command=self._axon_view.open_diagram,
+        )
+        menu.add_cascade(label="Multi-Compartment Cable", menu=multi)
         x = self._graphs_button.winfo_rootx()
         y = self._graphs_button.winfo_rooty() + self._graphs_button.winfo_height()
         menu.tk_popup(x, y)
@@ -456,6 +502,8 @@ class HodgkinHuxleySimulatorApp:
         for state in self._graph_windows.values():
             if self._window_visible(state["window"]):
                 return True
+        if self._axon_view.any_open():
+            return True
         return False
 
     @staticmethod
