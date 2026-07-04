@@ -30,10 +30,9 @@ from __future__ import annotations
 import tkinter as tk
 from tkinter import messagebox, ttk
 
-from matplotlib import colormaps
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from matplotlib.collections import LineCollection
-from matplotlib.colors import Normalize
+from matplotlib.colors import LinearSegmentedColormap, Normalize
 from matplotlib.figure import Figure
 import matplotlib.patches as mpatches
 import numpy as np
@@ -68,11 +67,12 @@ SITE_LEGEND: dict[str, str] = {
     SITE_POSTSYNAPTIC: "Postsynaptic soma",
 }
 
-# Voltage colour scale for the animated model (mV). coolwarm reads as: cool/blue
-# at rest and below, warm/red where the membrane is depolarised.
+# Voltage colour scale for the animated model (mV): black at rest and below,
+# brightening to yellow where the membrane is depolarised, so the neuron reads as
+# a black soma -> axon -> soma with a yellow action potential sweeping along it.
 V_MIN, V_MAX = -80.0, 45.0
 _V_NORM = Normalize(vmin=V_MIN, vmax=V_MAX)
-_V_CMAP = colormaps["coolwarm"]
+_V_CMAP = LinearSegmentedColormap.from_list("axon_black_yellow", ["#000000", "#ffff00"])
 
 # Playback speed options (label -> frame interval in ms). ~1x is 40 ms/frame.
 SPEED_OPTIONS: dict[str, int] = {"0.25x": 160, "0.5x": 80, "1x": 40, "2x": 20}
@@ -599,11 +599,14 @@ class AxonPropagationView:
 
         # Mark the three recording sites in black / red / blue so the spatial
         # profile links back to the Voltage vs Time traces.
+        # The axon-proper site is drawn black here (rather than the red used in
+        # the Voltage vs Time graph); presynaptic stays black and postsynaptic blue.
         self._dist_site_markers = {}
         for site in SITE_ORDER:
             idx = result.site_index[site]
-            ax.axvline(x[idx], color=SITE_COLORS[site], lw=1.0, ls=":", alpha=0.6, zorder=1)
-            (marker,) = ax.plot([x[idx]], [v0[idx]], "o", color=SITE_COLORS[site],
+            color = "#000000" if site == SITE_AXON_MIDDLE else SITE_COLORS[site]
+            ax.axvline(x[idx], color=color, lw=1.0, ls=":", alpha=0.6, zorder=1)
+            (marker,) = ax.plot([x[idx]], [v0[idx]], "o", color=color,
                                 ms=7, markeredgecolor="white", markeredgewidth=1.0,
                                 zorder=3, label=SITE_LEGEND[site])
             self._dist_site_markers[site] = marker
