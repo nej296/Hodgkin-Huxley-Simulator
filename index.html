@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hodgkin-Huxley Simulator</title>
+  <meta name="description" content="An interactive desktop simulator for single-compartment Hodgkin-Huxley membrane dynamics. Inject current, watch action potentials emerge, and explore the ionic conductances and gating variables behind every spike." />
+  <meta property="og:title" content="Hodgkin-Huxley Simulator" />
+  <meta property="og:description" content="Interactive desktop simulator for Hodgkin-Huxley membrane dynamics and action potentials." />
+  <meta property="og:image" content="assets/logo.png" />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="assets/favicon.ico" sizes="any" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script>document.documentElement.classList.add("js");</script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="wordmark" href="#top">
+      <img class="wordmark-logo" src="assets/logo.png" alt="HH Simulator logo" width="36" height="36" />
+      <span>HH&nbsp;Simulator</span>
+    </a>
+    <nav class="site-nav">
+      <a class="nav-github" href="https://github.com/nej296/Hodgkin-Huxley-Simulator" target="_blank" rel="noopener">Source Code</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <div class="stage">
+    <section class="hero">
+      <h1 class="reveal">Hodgkin-Huxley Simulator</h1>
+      <p class="lede reveal" style="--delay:80ms">
+        An interactive desktop app for exploring single-compartment
+        Hodgkin-Huxley membrane dynamics. Inject current, watch action
+        potentials emerge in real time, and dissect the ionic conductances
+        and gating variables behind every spike.
+      </p>
+
+      <figure class="hero-figure reveal" style="--delay:160ms">
+        <img src="assets/software.png" alt="The Hodgkin-Huxley Simulator running: voltage, injected current, net ionic current, conductances, and gating-variable graphs alongside the control hub and parameters panel." />
+      </figure>
+
+      <div class="download reveal" style="--delay:240ms">
+        <div class="download-buttons">
+          <a class="btn btn-primary dl-btn" data-os="windows"
+             href="https://github.com/nej296/Hodgkin-Huxley-Simulator/releases/latest/download/HH-Simulator-Setup.exe">
+            <svg class="os-glyph" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M3 5.4 10.3 4.4v6.9H3V5.4Zm0 13.2 7.3 1v-6.8H3v5.8Zm8.2 1.1L21 21v-8.5h-9.8v7.2Zm0-15.4V11H21V3l-9.8 1.3Z"/></svg>
+            Download for Windows
+          </a>
+          <a class="btn btn-secondary dl-btn" data-os="mac"
+             href="https://github.com/nej296/Hodgkin-Huxley-Simulator/releases/latest/download/HH-Simulator-macOS.dmg">
+            <svg class="os-glyph" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M16.4 12.8c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.5.8-3.1.8-.6 0-1.6-.7-2.7-.7-1.4 0-2.6.8-3.3 2-1.4 2.5-.4 6.2 1 8.2.7 1 1.4 2.1 2.5 2.1 1 0 1.4-.7 2.6-.7s1.5.7 2.6.6c1.1 0 1.8-1 2.4-2 .8-1.1 1.1-2.3 1.1-2.3-.1 0-2.1-.8-2.1-3.2ZM14.4 6.7c.5-.7.9-1.6.8-2.6-.8 0-1.8.5-2.4 1.2-.5.6-1 1.5-.8 2.5.9.1 1.8-.4 2.4-1.1Z"/></svg>
+            Download for macOS
+          </a>
+          <a class="btn btn-secondary dl-btn" data-os="linux"
+             href="https://github.com/nej296/Hodgkin-Huxley-Simulator/releases/latest/download/HH-Simulator-Linux.tar.gz">
+            <svg class="os-glyph" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 2c-1.9 0-3 1.6-3 3.4 0 1.2.4 1.9.4 2.9 0 .9-.9 1.7-1.7 2.9C6.7 12.7 5.7 14 5.7 15.7c0 .5.1.9.3 1.2-.4.3-.8.8-.8 1.5 0 1.2 1.3 1.7 2.9 2 1 .2 1.9.7 2.5.7h2.8c.6 0 1.5-.5 2.5-.7 1.6-.3 2.9-.8 2.9-2 0-.7-.4-1.2-.8-1.5.2-.3.3-.7.3-1.2 0-1.7-1-3-2-4.5-.8-1.2-1.7-2-1.7-2.9 0-1 .4-1.7.4-2.9C15 3.6 13.9 2 12 2Zm-1.3 4c.3 0 .6.4.6.9s-.3.9-.6.9-.6-.4-.6-.9.3-.9.6-.9Zm2.6 0c.3 0 .6.4.6.9s-.3.9-.6.9-.6-.4-.6-.9.3-.9.6-.9Z"/></svg>
+            Download for Linux
+          </a>
+        </div>
+
+        <div class="download-stats">
+          <div class="counter" title="Total installer downloads">
+            <span class="counter-num" id="counter-num">—</span>
+            <span class="counter-label">total downloads</span>
+          </div>
+        </div>
+      </div>
+    </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p class="footer-prompt">For more information, please reach out at:</p>
+    <div class="footer-contact">
+      <a href="mailto:njohns59@gmu.edu">njohns59@gmu.edu</a>
+      <span class="footer-loc">George Mason University</span>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

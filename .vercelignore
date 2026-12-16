@@ -1,0 +1,8 @@
+*
+!index.html
+!styles.css
+!script.js
+!install-mac.sh
+!vercel.json
+!assets/
+!assets/**

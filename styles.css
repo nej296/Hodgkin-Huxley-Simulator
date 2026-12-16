@@ -1,0 +1,171 @@
+:root {
+  --ink: #0f172a;
+  --ink-soft: #334155;
+  --muted: #64748b;
+  --line: #e5e9f0;
+  --line-strong: #cbd5e1;
+  --accent: #1d4ed8;
+  --accent-deep: #1e3a8a;
+  --font-display: "Fraunces", Georgia, serif;
+  --font-body: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --maxw: 1040px;
+  --header-h: 70px;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-body);
+  color: var(--ink);
+  background: #ffffff;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: inherit; text-decoration: none; }
+
+/* ---------------- Header ---------------- */
+.site-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px clamp(20px, 5vw, 52px);
+  min-height: var(--header-h);
+}
+.wordmark {
+  display: inline-flex; align-items: center; gap: 11px;
+  font-family: var(--font-display); font-weight: 600; font-size: 1.16rem;
+  letter-spacing: -.01em;
+}
+.wordmark-logo {
+  width: 36px; height: 36px;
+  border-radius: 8px; display: block; box-shadow: 0 1px 3px rgba(15,23,42,.18);
+}
+.nav-github {
+  font-size: .9rem; color: var(--ink-soft); font-weight: 500;
+  border: 1px solid var(--line-strong); padding: 8px 16px; border-radius: 999px;
+  transition: border-color .2s, color .2s, background .2s;
+}
+.nav-github:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ---------------- Hero ----------------
+   The hero is a FIXED-size design that script.js scales uniformly to fit the
+   viewport (transform: scale). That keeps the layout identical at every monitor
+   resolution — it never reflows or changes proportion, it just scales as a whole
+   so the whole hero (title through the download counter) always fits on screen. */
+main { flex: 1 0 auto; display: flex; align-items: center; justify-content: center; }
+.stage { transform-origin: top left; }   /* JS sets width/height to the scaled box */
+.hero {
+  width: 1000px;
+  padding: 8px 40px 20px;
+  transform-origin: top left;   /* JS sets transform: scale(s) */
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+  text-align: center;
+  gap: 20px;
+}
+.hero h1 {
+  font-family: var(--font-display); font-weight: 600;
+  font-size: 3.7rem; line-height: 1.03;
+  letter-spacing: -.025em; margin: 0; color: var(--ink);
+}
+.lede {
+  font-size: 1.32rem; color: var(--ink-soft);
+  margin: 0; max-width: 64ch;
+}
+.hero-figure { margin: 0; width: 100%; display: flex; justify-content: center; min-height: 0; }
+.hero-figure img {
+  width: auto; max-width: 100%;
+  max-height: 672px;
+  height: auto; border-radius: 12px;
+  border: 1px solid var(--line);
+  box-shadow: 0 20px 50px rgba(15, 23, 42, .14);
+}
+
+/* ---------------- Download block ---------------- */
+.download { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: 2px; }
+.download-buttons {
+  display: flex; flex-wrap: wrap; justify-content: center;
+  gap: 12px;
+}
+.btn {
+  display: inline-flex; align-items: center; gap: 11px;
+  font-weight: 600; font-size: 1.18rem;
+  padding: 15px 27px; border-radius: 999px;
+  transition: transform .18s ease, box-shadow .18s ease, background .18s ease, border-color .18s ease, color .18s ease;
+}
+.btn .os-glyph { flex-shrink: 0; }
+.btn-primary {
+  background: var(--accent); color: #fff;
+  box-shadow: 0 10px 26px rgba(29, 78, 216, .28);
+}
+.btn-primary:hover {
+  transform: translateY(-2px); background: var(--accent-deep);
+  box-shadow: 0 16px 34px rgba(29, 78, 216, .34);
+}
+.btn-secondary {
+  background: #fff; color: var(--ink-soft);
+  border: 1px solid var(--line-strong);
+}
+.btn-secondary:hover {
+  transform: translateY(-2px); border-color: var(--accent); color: var(--accent);
+  box-shadow: 0 12px 26px rgba(15, 23, 42, .1);
+}
+.btn:active { transform: translateY(0); }
+
+.download-stats { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; justify-content: center; margin-top: 25px; }
+.counter { display: inline-flex; flex-direction: column; align-items: center; line-height: 1; }
+.counter-num {
+  font-family: var(--font-mono); font-weight: 600; font-size: 1.86rem;
+  color: var(--ink); font-variant-numeric: tabular-nums;
+}
+.counter-num.ticking { color: var(--accent); }
+.counter-label {
+  font-family: var(--font-mono); font-size: .79rem; letter-spacing: .16em;
+  text-transform: uppercase; color: var(--muted); margin-top: 8px;
+}
+
+/* ---------------- Footer ---------------- */
+.site-footer {
+  flex-shrink: 0; text-align: center;
+  padding: clamp(20px, 3vw, 30px) 20px clamp(24px, 3vw, 34px);
+  border-top: 1px solid var(--line);
+}
+.footer-prompt { font-size: .9rem; color: var(--muted); margin: 0 0 8px; }
+.footer-contact {
+  display: inline-flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center;
+  font-size: .95rem;
+}
+.footer-contact a { color: var(--accent); font-weight: 500; }
+.footer-contact a:hover { text-decoration: underline; }
+.footer-loc { color: var(--ink-soft); }
+.footer-contact a + .footer-loc::before { content: "·"; margin-right: 14px; color: var(--line-strong); }
+
+/* ---------------- Reveal animation ---------------- */
+/* Content is visible by default; only hidden when JS is active so a script
+   error can never leave the page blank. */
+.js .reveal { opacity: 0; transform: translateY(16px); transition: opacity .6s cubic-bezier(.2,.7,.2,1), transform .6s cubic-bezier(.2,.7,.2,1); transition-delay: var(--delay, 0ms); }
+.js .reveal.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .js .reveal { opacity: 1; transform: none; transition: none; } html { scroll-behavior: auto; } }
+
+/* ---------------- Responsive ----------------
+   On phones we don't scale the fixed desktop layout down to a sliver; instead
+   the hero goes fluid/full-width and the page scrolls normally. script.js skips
+   the scale-to-fit transform below 640px. */
+@media (max-width: 640px) {
+  main { align-items: flex-start; }
+  .stage { width: 100% !important; height: auto !important; transform: none !important; }
+  .hero {
+    width: 100%; padding: 18px 20px 24px; transform: none !important;
+    justify-content: flex-start; gap: 16px;
+  }
+  .hero h1 { font-size: clamp(1.9rem, 8vw, 2.6rem); }
+  .lede { font-size: 1.02rem; }
+  .hero-figure img { max-height: none; }
+  .download-buttons { flex-direction: column; width: 100%; max-width: 320px; }
+  .btn { justify-content: center; }
+  .download-stats { margin-top: 0; }
+}
