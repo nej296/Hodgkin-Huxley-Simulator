@@ -84,82 +84,6 @@ main { flex: 1 0 auto; display: flex; align-items: center; justify-content: cent
   border: 1px solid var(--line);
   box-shadow: 0 20px 50px rgba(15, 23, 42, .14);
 }
-.js #hero-shot { display: none; }
-html:not(.js) .live-demo { display: none; }
-.js .hero-figure.is-fallback #hero-shot { display: block; }
-.js .hero-figure.is-fallback .live-demo { display: none; }
-.live-demo {
-  width: 100%;
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  box-shadow: 0 20px 50px rgba(15, 23, 42, .14);
-  overflow: hidden;
-  text-align: left;
-}
-.live-demo canvas {
-  display: block;
-  width: 100%;
-  height: 500px;
-  background: #fff;
-}
-.demo-bar {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
-  padding: 10px 14px 12px;
-  border-top: 1px solid var(--line);
-  background: #f8fafc;
-}
-.demo-amp {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex: 1 1 280px;
-  min-width: 0;
-  font-size: .92rem;
-  font-weight: 600;
-  color: var(--ink);
-}
-.demo-amp input {
-  flex: 1 1 120px;
-  min-width: 100px;
-  accent-color: var(--accent);
-  margin: 0;
-}
-.demo-amp output {
-  font-family: var(--font-mono);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  min-width: 3.2ch;
-  text-align: right;
-}
-.demo-unit { color: var(--muted); font-weight: 500; }
-.demo-play {
-  font-family: var(--font-body);
-  font-weight: 600;
-  font-size: .92rem;
-  color: var(--accent);
-  background: #fff;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  padding: 7px 14px;
-  cursor: pointer;
-}
-.demo-play:hover { border-color: var(--accent); }
-.demo-play:focus-visible, .demo-amp input:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-.demo-status {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: .78rem;
-  letter-spacing: .04em;
-  color: var(--ink-soft);
-  white-space: nowrap;
-}
 
 /* ---------------- Download block ---------------- */
 .download { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: 2px; }
@@ -241,8 +165,6 @@ html:not(.js) .live-demo { display: none; }
   .hero h1 { font-size: clamp(1.9rem, 8vw, 2.6rem); }
   .lede { font-size: 1.02rem; }
   .hero-figure img { max-height: none; }
-  .live-demo canvas { height: 420px; }
-  .demo-status { white-space: normal; }
   .download-buttons { flex-direction: column; width: 100%; max-width: 320px; }
   .btn { justify-content: center; }
   .download-stats { margin-top: 0; }

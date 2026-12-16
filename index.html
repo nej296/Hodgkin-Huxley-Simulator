@@ -40,20 +40,7 @@
       </p>
 
       <figure class="hero-figure reveal" style="--delay:160ms">
-        <img id="hero-shot" src="assets/software.png" alt="The Hodgkin-Huxley Simulator running: voltage, injected current, net ionic current, conductances, and gating-variable graphs alongside the control hub and parameters panel." />
-        <div class="live-demo" id="live-demo">
-          <canvas id="hh-canvas" role="img" aria-label="Live Hodgkin-Huxley simulation"></canvas>
-          <div class="demo-bar">
-            <label class="demo-amp" for="demo-amp">
-              <span>Injected current</span>
-              <input id="demo-amp" type="range" min="0" max="20" step="0.5" value="10" />
-              <output id="demo-amp-out" for="demo-amp">10.0</output>
-              <span class="demo-unit">µA/cm²</span>
-            </label>
-            <button type="button" class="demo-play" id="demo-play" aria-pressed="true">Pause</button>
-            <p class="demo-status" id="demo-status" aria-live="polite"></p>
-          </div>
-        </div>
+        <img src="assets/software.png" alt="The Hodgkin-Huxley Simulator running: voltage, injected current, net ionic current, conductances, and gating-variable graphs alongside the control hub and parameters panel." />
       </figure>
 
       <div class="download reveal" style="--delay:240ms">
@@ -95,6 +82,5 @@
   </footer>
 
   <script src="script.js"></script>
-  <script src="demo.js"></script>
 </body>
 </html>
