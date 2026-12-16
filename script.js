@@ -25,10 +25,26 @@ window.addEventListener("load", () => {
 // the layout looks IDENTICAL at every monitor resolution — it never reflows or
 // changes proportion, it just scales as a whole to fit the viewport, so the
 // whole hero (title through the download counter) is always fully on screen.
+// The screenshot is sized to the download row, so its left and right edges
+// line up with those buttons. The title sits centered inside that same width.
+function alignHeroImage() {
+  const img = document.querySelector(".hero-figure img");
+  const btns = document.querySelector(".download-buttons");
+  if (!img || !btns) return;
+  img.style.maxHeight = "none";
+  img.style.height = "auto";
+  if (window.innerWidth <= 640) {
+    img.style.width = "100%";
+    return;
+  }
+  img.style.width = btns.offsetWidth + "px";
+}
+
 function fitStage() {
   const stage = document.querySelector(".stage");
   const hero = document.querySelector(".hero");
   if (!stage || !hero) return;
+  alignHeroImage();
 
   if (window.innerWidth <= 640) {
     // Phones: no scaling — CSS switches the hero to a fluid, scrolling layout.

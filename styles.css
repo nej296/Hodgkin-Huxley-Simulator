@@ -78,8 +78,7 @@ main { flex: 1 0 auto; display: flex; align-items: center; justify-content: cent
 }
 .hero-figure { margin: 0; width: 100%; display: flex; justify-content: center; min-height: 0; }
 .hero-figure img {
-  width: auto; max-width: 100%;
-  max-height: 672px;
+  width: 100%; max-width: 100%;
   height: auto; border-radius: 12px;
   border: 1px solid var(--line);
   box-shadow: 0 20px 50px rgba(15, 23, 42, .14);
